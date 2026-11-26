@@ -252,11 +252,33 @@ if (params.get("shopify") === "connected" && params.get("shop")) {
 $("shop").value = shop;
 let waNumber = shopConnected ? (store.get("ca_onboard_wa") || "") : "";
 
+// Step-2 readiness. btn-wa stays disabled until BOTH the store is connected AND
+// Facebook's SDK has loaded, so an early click can't hit a "still loading" dead
+// end. fbFailed flips if the SDK is blocked or errors; waHint tracks whether
+// wa-status is currently showing one of our readiness hints (to clear it later).
+let fbReady = false;
+let fbFailed = false;
+let waHint = false;
+let finishing = false;
+let waitTimer = null;
+const WA_PREP_MSG = "Preparing WhatsApp connection…";
+
+function syncWa() {
+  const btn = $("btn-wa"), st = $("wa-status");
+  btn.disabled = !(shopConnected && fbReady) || finishing;
+  if (!shopConnected || waNumber || finishing) return;
+  if (fbReady) { if (waHint) { setStatus(st, ""); waHint = false; } return; }
+  waHint = true;
+  setStatus(st, fbFailed
+    ? "WhatsApp connect needs Facebook's script, which looks blocked in this browser. " +
+      "Allow connect.facebook.net (turn off tracking or ad-blocking for this page), or try another browser, then reload."
+    : WA_PREP_MSG, fbFailed ? "err" : "");
+}
+
 function render() {
   if (shopConnected) {
     $("step-shop").classList.add("done");
     setStatus($("shop-status"), "✓ Connected: " + shop, "ok");
-    $("btn-wa").disabled = false;
   }
   if (waNumber) {
     $("step-wa").classList.add("done");
@@ -264,6 +286,7 @@ function render() {
     $("btn-wa").textContent = "Reconnect WhatsApp";
     $("final").style.display = "block";
   }
+  syncWa();
 }
 render();
 
@@ -283,6 +306,9 @@ $("btn-shop").addEventListener("click", () => {
 // --- Step 2: WhatsApp Embedded Signup ---
 window.fbAsyncInit = function () {
   FB.init({ appId: CONFIG.metaAppId, autoLogAppEvents: true, xfbml: false, version: CONFIG.graphVersion });
+  fbReady = true;
+  fbFailed = false;
+  syncWa();
 };
 
 // Embedded Signup reports the chosen WABA + phone number via postMessage; the
@@ -323,8 +349,10 @@ $("link-new").textContent = CONFIG.coexistenceDefault
 $("btn-wa").addEventListener("click", () => launchSignup(mainFlow));
 $("link-new").addEventListener("click", (e) => {
   e.preventDefault();
-  if (!$("btn-wa").disabled) launchSignup(altFlow);
-  else setStatus($("wa-status"), "Connect your store first.", "err");
+  if (!shopConnected) { setStatus($("wa-status"), "Connect your store first.", "err"); return; }
+  if (finishing) return;
+  if (!fbReady) { syncWa(); return; }   // shows the "preparing" or blocked-SDK hint
+  launchSignup(altFlow);
 });
 
 function launchSignup(featureType) {
@@ -348,8 +376,6 @@ function launchSignup(featureType) {
   });
 }
 
-let finishing = false;
-let waitTimer = null;
 function maybeFinish() {
   if (finishing || !signup.code) return;
   if (!signup.phone_number_id) {
@@ -385,7 +411,20 @@ function maybeFinish() {
       finishing = false;
     });
 }
+
+// Load Facebook's SDK ourselves, with explicit failure handling, so a blocked or
+// slow script never leaves the Connect button dead. fbAsyncInit (above) runs on
+// load and flips the button on.
+(function () {
+  const s = document.createElement("script");
+  s.async = true; s.defer = true; s.crossOrigin = "anonymous";
+  s.src = "https://connect.facebook.net/en_US/sdk.js";
+  s.onerror = function () { fbFailed = true; syncWa(); };
+  document.head.appendChild(s);
+})();
+// Safety net: if the SDK neither initialises nor errors within 12s (e.g. it is
+// silently blocked), surface a helpful message instead of a dead button.
+setTimeout(function () { if (!fbReady) { fbFailed = true; syncWa(); } }, 12000);
 </script>
-<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
 </body>
 </html>
