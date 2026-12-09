@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Shopify App Bridge: must be the first script and load synchronously. It
+     provides shopify.idToken() (session tokens), so this page needs no cookies
+     or localStorage and works in incognito. -->
+<meta name="shopify-api-key" content="6c9603ac0315f341370f5c3128b986f2">
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<title>Commerce Assistant</title>
+<style>
+  :root{--indigo:#4F46E5;--wa:#128C4A;--ink:#1a1f2b;--muted:#5b6678;--line:#e3e5eb;--bg:#f1f2f4;--card:#fff;
+    --ok:#0f6b36;--ok-bg:#e6f5ec;--warn:#7a4a00;--warn-bg:#fff4dd;--err:#9f1d14;--err-bg:#fdecea;--accent-bg:#eef0fe}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .page{max-width:760px;margin:0 auto;padding:16px}
+  .banner{display:flex;gap:8px;align-items:center;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13.5px}
+  .banner.ok{background:var(--ok-bg);color:var(--ok)}
+  .banner.err{background:var(--err-bg);color:var(--err)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  h2{margin:0;font-size:16px;font-weight:600}
+  .pill{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--accent-bg);color:var(--indigo)}
+  .pill.grey{background:#eef0f3;color:var(--muted)}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .chat{background:#f6f7f9;border-radius:10px;padding:10px;min-height:120px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:82%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}
+  .msg.customer{align-self:flex-end;background:#fff;border:1px solid var(--line)}
+  .msg.assistant{align-self:flex-start;background:#e3f6e9;color:#0b3d20}
+  .msg.note{align-self:center;background:transparent;color:var(--muted);font-size:12.5px;text-align:center;max-width:100%}
+  .empty{color:var(--muted);font-size:13px;margin:auto;text-align:center}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+  .chip{font:inherit;font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer;color:var(--ink)}
+  .row{display:flex;gap:8px;margin-top:10px}
+  input{flex:1;min-width:0;font:inherit;padding:9px 11px;border:1px solid #c9ccd4;border-radius:8px}
+  input:focus{outline:2px solid var(--indigo);outline-offset:-1px;border-color:transparent}
+  button{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:0;cursor:pointer;background:#1a1f2b;color:#fff}
+  button.secondary{background:#fff;color:var(--ink);border:1px solid #c9ccd4}
+  button:disabled{opacity:.55;cursor:default}
+  .meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .err{color:var(--err)}
+  .small{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .wa-ok{color:var(--ok);font-weight:600}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="page">
+  <div id="outside" class="card" hidden>
+    <h2>Open Commerce Assistant from your Shopify admin</h2>
+    <p class="sub" style="margin-top:6px">This page runs inside Shopify. Go to <b>Apps → Commerce Assistant</b> in your store's admin.</p>
+  </div>
+
+  <div id="loading" class="small">Loading…</div>
+
+  <div id="app" hidden>
+    <div id="store-banner" class="banner ok"></div>
+
+    <section class="card" aria-labelledby="try-h">
+      <div class="head">
+        <h2 id="try-h">Try the assistant</h2>
+        <span class="pill">Preview, nothing is sent</span>
+      </div>
+      <p class="sub">Ask what a customer would ask. Answers come from your store's real products and policies.</p>
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="empty" id="chat-empty">Your conversation will show here.</div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" type="button">What do you sell?</button>
+        <button class="chip" type="button">Which one is best for a beginner?</button>
+        <button class="chip" type="button">What's your returns policy?</button>
+      </div>
+      <form class="row" id="form">
+        <input id="q" maxlength="300" placeholder="Do you have this in stock?" autocomplete="off" aria-label="Customer question">
+        <button id="send" type="submit">Send</button>
+      </form>
+      <div class="meta"><span id="err" class="err" role="alert"></span><span id="usage"></span></div>
+    </section>
+
+    <section class="card" aria-labelledby="wa-h">
+      <div class="head">
+        <h2 id="wa-h">Go live on WhatsApp</h2>
+        <span class="pill grey">Optional</span>
+      </div>
+      <p class="sub">Connect the number your customers message. You keep using the WhatsApp Business app on your phone. The assistant starts in review mode and sends nothing until you switch it live.</p>
+      <div id="wa-state" class="small" hidden></div>
+      <button id="wa-btn" class="secondary" type="button">Connect WhatsApp ↗</button>
+      <div class="small">Opens Meta's sign-up in a new tab.</div>
+      <div id="wa-err" class="small err" role="alert"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const API = "https://nmzkylfznqoxregioxrv.supabase.co/functions/v1/app";
+const $ = (id) => document.getElementById(id);
+const turns = [];          // this preview's conversation, in memory only
+let busy = false;
+
+function show(id, on) { $(id).hidden = !on; }
+
+async function call(path, opts = {}) {
+  const token = await shopify.idToken();
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: { ...(opts.headers || {}), Authorization: "Bearer " + token, "Content-Type": "application/json" },
+  });
+  let body = {};
+  try { body = await res.json(); } catch {}
+  return { status: res.status, body };
+}
+
+function addMsg(kind, text) {
+  show("chat-empty", false);
+  const el = document.createElement("div");
+  el.className = "msg " + kind;
+  el.textContent = text;
+  $("chat").appendChild(el);
+  el.scrollIntoView({ block: "nearest" });
+}
+
+function setUsage(demo) {
+  if (!demo) return;
+  const left = Math.max(0, demo.cap - demo.used);
+  $("usage").textContent = left + " of " + demo.cap + " previews left today";
+  if (left === 0) lockPreview();
+}
+
+function lockPreview() {
+  $("q").disabled = true;
+  $("send").disabled = true;
+  for (const c of $("chips").children) c.disabled = true;
+  $("err").textContent = "";
+}
+
+async function ask(text) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  if (text.length > 300) { $("err").textContent = "Keep questions under 300 characters."; return; }
+  busy = true;
+  $("err").textContent = "";
+  $("send").disabled = true;
+  addMsg("customer", text);
+  turns.push({ from: "customer", text });
+  $("q").value = "";
+  const thinking = document.createElement("div");
+  thinking.className = "msg note";
+  thinking.textContent = "Assistant is typing…";
+  $("chat").appendChild(thinking);
+  try {
+    const { status, body } = await call("/demo", { method: "POST", body: JSON.stringify({ messages: turns }) });
+    thinking.remove();
+    if (status === 429) {
+      turns.pop();
+      addMsg("note", body.limited === "global"
+        ? "Previews are paused for today. Try again tomorrow."
+        : "You've used today's " + body.cap + " previews. Connect WhatsApp below to go live, or try again tomorrow.");
+      lockPreview();
+      return;
+    }
+    if (status === 409 && body.install_url) { open(body.install_url, "_top"); return; }
+    if (status !== 200) {
+      turns.pop();
+      $("err").textContent = "Couldn't get a reply. Try again.";
+      return;
+    }
+    if (body.reply) {
+      addMsg("assistant", body.reply);
+      turns.push({ from: "assistant", text: body.reply });
+    }
+    if (body.handoff) addMsg("note", "In a real chat, this would also go to your team to follow up.");
+    if (!body.reply && !body.handoff) addMsg("note", "The assistant wouldn't reply to this message.");
+    setUsage(body.demo);
+  } catch (e) {
+    thinking.remove();
+    turns.pop();
+    $("err").textContent = "Couldn't reach the assistant. Try again.";
+  } finally {
+    busy = false;
+    if (!$("q").disabled) $("send").disabled = false;
+  }
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value); });
+$("q").addEventListener("input", () => { $("err").textContent = ""; });
+for (const c of $("chips").children) c.addEventListener("click", () => ask(c.textContent));
+
+$("wa-btn").addEventListener("click", async () => {
+  $("wa-err").textContent = "";
+  // Open the tab inside the click so it isn't blocked as a pop-up, then point it
+  // at the freshly minted setup link.
+  const tab = window.open("", "_blank");
+  try {
+    const { status, body } = await call("/connect-link", { method: "POST" });
+    if (status !== 200 || !body.url) throw new Error();
+    if (tab) tab.location.href = body.url; else open(body.url, "_blank");
+  } catch {
+    if (tab) tab.close();
+    $("wa-err").textContent = "Couldn't open WhatsApp setup. Try again.";
+  }
+});
+
+function renderWa(body) {
+  if (!body.whatsapp) return;
+  $("wa-state").hidden = false;
+  $("wa-state").textContent = "";
+  const s = document.createElement("span");
+  s.className = "wa-ok";
+  s.textContent = "✓ Connected: " + body.whatsapp;
+  $("wa-state").append(s, " · " + (body.mode === "live" ? "Live" : "Review mode"));
+  $("wa-btn").textContent = "Reconnect WhatsApp ↗";
+}
+
+// Coming back from the WhatsApp setup tab: pick up the new connection.
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || $("app").hidden) return;
+  try {
+    const { status, body } = await call("/status");
+    if (status === 200 && body.installed) renderWa(body);
+  } catch {}
+});
+
+async function boot() {
+  // Outside the Shopify admin there's no App Bridge session to use.
+  if (typeof shopify === "undefined" || window.top === window) {
+    show("loading", false);
+    show("outside", true);
+    return;
+  }
+  try {
+    const { status, body } = await call("/status");
+    if (status === 200 && body.installed === false && body.install_url) { open(body.install_url, "_top"); return; }
+    if (status !== 200) throw new Error();
+    $("store-banner").textContent = "✓ Store connected: " + (body.store_name || body.shop) +
+      ". Read-only access to orders, products and fulfillments.";
+    renderWa(body);
+    setUsage(body.demo);
+    show("loading", false);
+    show("app", true);
+  } catch {
+    show("loading", false);
+    show("app", true);
+    $("store-banner").className = "banner err";
+    $("store-banner").textContent = "Couldn't load your store's status. Reload the page to try again.";
+  }
+}
+boot();
+</script>
+</body>
+</html>
