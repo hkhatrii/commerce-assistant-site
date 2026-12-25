@@ -14,7 +14,7 @@
     --indigo:#4F46E5; --indigo-2:#6366F1; --cyan:#06B6D4; --wa:#25D366;
     --ink:#161c28; --muted:#5b6678; --line:#e7e9f0; --bg:#f6f7fb; --card:#ffffff;
     --ok:#15803d; --ok-bg:#e9f8ef; --err:#b42318; --err-bg:#fdecea;
-    --ring:rgba(79,70,229,.35); --shadow:0 1px 2px rgba(22,28,40,.04),0 12px 28px rgba(22,28,40,.06);
+    --shadow:0 1px 2px rgba(22,28,40,.04),0 12px 28px rgba(22,28,40,.06);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -76,17 +76,11 @@
   .card.step.done .num::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:15px}
   .card p{margin:0 0 15px;color:var(--muted);font-size:14.5px}
 
-  /* inputs + buttons */
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  input{flex:1 1 240px;min-width:0;font:inherit;font-size:15px;padding:12px 14px;color:var(--ink);
-    background:#fff;border:1px solid var(--line);border-radius:11px;transition:border-color .15s,box-shadow .15s}
-  input::placeholder{color:#9aa3b2}
-  input:focus{outline:none;border-color:var(--indigo);box-shadow:0 0 0 3px var(--ring)}
+  /* buttons */
   button{font:inherit;font-weight:600;font-size:15px;padding:12px 20px;border:0;border-radius:11px;color:#fff;
     cursor:pointer;transition:filter .15s,transform .05s,box-shadow .15s;white-space:nowrap}
   button:hover{filter:brightness(1.05)}
   button:active{transform:translateY(1px)}
-  #btn-shop{background:linear-gradient(135deg,var(--indigo),var(--indigo-2));box-shadow:0 6px 16px rgba(79,70,229,.28)}
   button.wa{background:var(--wa);box-shadow:0 6px 16px rgba(37,211,102,.28);width:100%}
   button:disabled{filter:none;opacity:.5;cursor:not-allowed;box-shadow:none}
   .link-alt{display:inline-block;margin:13px 0 0;font-size:14px;font-weight:500}
@@ -161,11 +155,7 @@
         <div class="head-text"><span class="step-label">Step 1</span><h2>Connect your store</h2></div>
         <span class="num">1</span>
       </div>
-      <p>Grants read-only access to your orders, products and fulfillments so the assistant can answer order-status and product questions.</p>
-      <div class="row">
-        <input id="shop" placeholder="your-store.myshopify.com" autocomplete="off" spellcheck="false" autocapitalize="off">
-        <button id="btn-shop">Connect your store</button>
-      </div>
+      <p>Installing the app on Shopify gives the assistant read-only access to your orders, products and fulfillments, so it can answer order-status and product questions.</p>
       <div class="status" id="shop-status"></div>
     </section>
 
@@ -249,7 +239,6 @@ if (params.get("shopify") === "connected" && params.get("shop")) {
   store.set("ca_onboard_wa", params.get("whatsapp") || "");
   history.replaceState(null, "", location.pathname);   // tidy the URL
 }
-$("shop").value = shop;
 let waNumber = shopConnected ? (store.get("ca_onboard_wa") || "") : "";
 
 // Step-2 readiness. btn-wa stays disabled until BOTH the store is connected AND
@@ -279,6 +268,10 @@ function render() {
   if (shopConnected) {
     $("step-shop").classList.add("done");
     setStatus($("shop-status"), "✓ Connected: " + shop, "ok");
+  } else {
+    // Shopify wants installs to start on Shopify, so this page never asks for a store address.
+    setStatus($("shop-status"), "Open Commerce Assistant in your Shopify admin and choose “Connect WhatsApp”. " +
+      "It brings you back here with your store connected.");
   }
   if (waNumber) {
     $("step-wa").classList.add("done");
@@ -289,19 +282,6 @@ function render() {
   syncWa();
 }
 render();
-
-// --- Step 1: Shopify OAuth (top-level redirect through our edge function) ---
-$("btn-shop").addEventListener("click", () => {
-  let s = $("shop").value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (s && !s.includes(".")) s += ".myshopify.com";
-  if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(s)) {
-    setStatus($("shop-status"), "Enter your store's .myshopify.com address.", "err");
-    return;
-  }
-  store.set("ca_onboard_shop", s);
-  location.href = CONFIG.functionsBase + "/onboard-shopify/install?shop=" + encodeURIComponent(s) +
-    "&nonce=" + encodeURIComponent(nonce);
-});
 
 // --- Step 2: WhatsApp Embedded Signup ---
 window.fbAsyncInit = function () {
@@ -349,7 +329,7 @@ $("link-new").textContent = CONFIG.coexistenceDefault
 $("btn-wa").addEventListener("click", () => launchSignup(mainFlow));
 $("link-new").addEventListener("click", (e) => {
   e.preventDefault();
-  if (!shopConnected) { setStatus($("wa-status"), "Connect your store first.", "err"); return; }
+  if (!shopConnected) { setStatus($("wa-status"), "Open this page from the app in your Shopify admin first.", "err"); return; }
   if (finishing) return;
   if (!fbReady) { syncWa(); return; }   // shows the "preparing" or blocked-SDK hint
   launchSignup(altFlow);
