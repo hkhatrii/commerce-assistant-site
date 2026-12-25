@@ -134,6 +134,16 @@ function lockPreview() {
   $("err").textContent = "";
 }
 
+// Replies take a while, and now and then one is lost on the way back (dropped
+// connection, or the server stopping partway). Ask once more before showing an error.
+async function demoReply() {
+  const send = () => call("/demo", { method: "POST", body: JSON.stringify({ messages: turns }) });
+  const first = await send().catch(() => null);
+  if (first && first.status < 500) return first;
+  await new Promise((r) => setTimeout(r, 1000));
+  return send();
+}
+
 async function ask(text) {
   text = (text || "").trim();
   if (!text || busy) return;
@@ -149,7 +159,7 @@ async function ask(text) {
   thinking.textContent = "Assistant is typing…";
   $("chat").appendChild(thinking);
   try {
-    const { status, body } = await call("/demo", { method: "POST", body: JSON.stringify({ messages: turns }) });
+    const { status, body } = await demoReply();
     thinking.remove();
     if (status === 429) {
       turns.pop();
