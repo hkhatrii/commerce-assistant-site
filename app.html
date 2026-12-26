@@ -29,6 +29,20 @@
   .msg.customer{align-self:flex-end;background:#fff;border:1px solid var(--line)}
   .msg.assistant{align-self:flex-start;background:#e3f6e9;color:#0b3d20}
   .msg.note{align-self:center;background:transparent;color:var(--muted);font-size:12.5px;text-align:center;max-width:100%}
+  .phone{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .phone-top{background:#075e54;color:#fff;padding:9px 12px;font-weight:600}
+  .phone-top small{display:block;font-weight:400;font-size:12px;opacity:.85}
+  .phone .chat{background:#efeae2;border-radius:0;height:320px;overflow-y:auto}
+  .phone .msg.customer{background:#d9fdd3;border:0}
+  .phone .msg.assistant,.phone .msg.staff{align-self:flex-start;background:#fff;color:var(--ink)}
+  .phone .msg.note{background:#fff8e1;color:#5c4a12;border-radius:8px;padding:6px 10px}
+  .who{display:block;font-size:11.5px;font-weight:600;color:var(--wa)}
+  .staff .who{color:var(--indigo)}
+  .msg button{display:block;margin:6px auto 0;padding:5px 10px;font-size:12.5px}
+  .as{border:0;margin:12px 0 0;padding:0;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+  .as legend{float:left;margin-right:14px;padding:0;color:var(--muted)}
+  .as label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  .as input{flex:none}
   .empty{color:var(--muted);font-size:13px;margin:auto;text-align:center}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
   .chip{font:inherit;font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer;color:var(--ink)}
@@ -39,13 +53,9 @@
   button.secondary{background:#fff;color:var(--ink);border:1px solid #c9ccd4}
   button:disabled{opacity:.55;cursor:default}
   .meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px;color:var(--muted)}
-  .err{color:var(--err)}
   .small{font-size:12.5px;color:var(--muted);margin-top:6px}
-  .wa-ok{color:var(--ok);font-weight:600}
-  .steps{margin:0 0 12px;padding-left:20px}
-  .steps li{margin:4px 0}
-  .code{font:600 15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f6f7f9;border:1px solid var(--line);border-radius:6px;padding:1px 7px;user-select:all;white-space:nowrap}
-  a.btn{display:inline-block;font-weight:600;padding:9px 16px;border-radius:8px;background:var(--wa);color:#fff;text-decoration:none}
+  .err,.small.err{color:var(--err)}
+  .wa-ok,.small.wa-ok{color:var(--ok);font-weight:600}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -63,54 +73,46 @@
 
     <section class="card" aria-labelledby="try-h">
       <div class="head">
-        <h2 id="try-h">Try the assistant</h2>
-        <span class="pill">Preview, nothing is sent</span>
+        <h2 id="try-h">WhatsApp test chat</h2>
+        <span class="pill">Test, nothing is sent</span>
       </div>
-      <p class="sub">Ask what a customer would ask. Answers come from your store's real products and policies.</p>
-      <div class="chat" id="chat" aria-live="polite">
-        <div class="empty" id="chat-empty">Your conversation will show here.</div>
+      <p class="sub">See how the assistant answers your customers on WhatsApp. Write as a customer; answers come from your store's real products, orders and policies.</p>
+      <div class="phone">
+        <div class="phone-top"><span id="phone-name">Your store</span><small>Test chat, shown as on WhatsApp</small></div>
+        <div class="chat" id="chat" aria-live="polite" tabindex="0" role="log" aria-label="Test chat">
+          <div class="empty" id="chat-empty">Send a message to start.</div>
+        </div>
       </div>
       <div class="chips" id="chips">
         <button class="chip" type="button">What do you sell?</button>
-        <button class="chip" type="button">Which one is best for a beginner?</button>
         <button class="chip" type="button">Where is my order?</button>
+        <button class="chip" type="button">My item arrived damaged. Can I talk to a person?</button>
       </div>
+      <fieldset class="as" id="as">
+        <legend>Write as</legend>
+        <label><input type="radio" name="as" value="customer" checked> Customer</label>
+        <label><input type="radio" name="as" value="staff"> Your team</label>
+      </fieldset>
       <form class="row" id="form">
-        <input id="q" maxlength="300" placeholder="Do you have this in stock?" autocomplete="off" aria-label="Customer question">
+        <input id="q" maxlength="300" placeholder="Do you have this in stock?" autocomplete="off" aria-label="Message">
         <button id="send" type="submit">Send</button>
       </form>
       <div class="meta"><span id="err" class="err" role="alert"></span><span id="usage"></span></div>
     </section>
 
-    <section class="card" id="test-card" aria-labelledby="test-h" hidden>
-      <div class="head">
-        <h2 id="test-h">Test on WhatsApp</h2>
-        <span class="pill">No Facebook login</span>
-      </div>
-      <p class="sub">Chat with your assistant on real WhatsApp, using our test number. It answers from your store's products and orders. Your own number isn't involved.</p>
-      <button id="test-btn" type="button">Get a test code</button>
-      <div id="test-steps" hidden>
-        <ol class="steps">
-          <li>Send <span class="code" id="test-code"></span> to <b id="test-number"></b> on WhatsApp, from any account.</li>
-          <li>Wait for the reply that says you're connected.</li>
-          <li>Ask what a customer would ask.</li>
-        </ol>
-        <a id="test-open" class="btn" target="_blank" rel="noopener">Open WhatsApp ↗</a>
-        <div class="small">The code works once, within an hour. <span id="test-expired" hidden>Reload this page to get a new one.</span></div>
-      </div>
-      <div id="test-state" class="small" role="status"></div>
-      <div id="test-err" class="small err" role="alert"></div>
-    </section>
-
     <section class="card" aria-labelledby="wa-h">
       <div class="head">
-        <h2 id="wa-h">Go live on WhatsApp</h2>
-        <span class="pill grey">Optional</span>
+        <h2 id="wa-h">Use your own WhatsApp number</h2>
+        <span class="pill grey" id="wa-pill">When you're ready</span>
       </div>
-      <p class="sub">Connect the number your customers message. You keep using the WhatsApp Business app on your phone. The assistant starts in review mode and sends nothing until you switch it live.</p>
-      <div id="wa-state" class="small" hidden></div>
-      <button id="wa-btn" class="secondary" type="button">Connect WhatsApp ↗</button>
-      <div class="small">Opens Meta's sign-up in a new tab. It needs your own Facebook login.</div>
+      <p class="sub">We'll email you a private link to connect the number your customers message. You keep using the WhatsApp Business app on your phone. The assistant starts in review mode and sends nothing until you switch it live.</p>
+      <div id="wa-state" class="small" style="margin:0 0 10px" hidden></div>
+      <form class="row" id="setup-form">
+        <input id="setup-email" type="email" required maxlength="254" placeholder="you@yourstore.com" autocomplete="email" aria-label="Your email">
+        <button id="setup-send" class="secondary" type="submit">Email me the setup link</button>
+      </form>
+      <div class="small" id="setup-note">The last step is Meta's sign-up, which happens outside Shopify with your own Facebook login.</div>
+      <div id="setup-ok" class="small wa-ok" role="status"></div>
       <div id="wa-err" class="small err" role="alert"></div>
     </section>
   </div>
@@ -135,19 +137,70 @@ async function call(path, opts = {}) {
   return { status: res.status, body };
 }
 
+// WhatsApp shows *bold* and _italic_; do the same, as text nodes only.
+function waText(el, text) {
+  const re = /(^|[\s(])([*_])(?=\S)([^*_\n]*\S)\2(?=$|[\s.,!?:;)])/gm;
+  let at = 0, m;
+  while ((m = re.exec(text))) {
+    const b = document.createElement(m[2] === "*" ? "b" : "i");
+    b.textContent = m[3];
+    el.append(text.slice(at, m.index) + m[1], b);
+    at = re.lastIndex;
+  }
+  el.append(text.slice(at));
+}
+
 function addMsg(kind, text) {
   show("chat-empty", false);
   const el = document.createElement("div");
   el.className = "msg " + kind;
-  el.textContent = text;
+  if (kind === "assistant" || kind === "staff") {
+    const who = document.createElement("span");
+    who.className = "who";
+    who.textContent = kind === "staff" ? "Your team" : "Assistant";
+    el.append(who);
+  }
+  waText(el, text);
   $("chat").appendChild(el);
-  el.scrollIntoView({ block: "nearest" });
+  $("chat").scrollTop = $("chat").scrollHeight;
+  return el;
 }
+
+// The assistant steps back when a person is on the chat, for as long as it does on
+// WhatsApp (RESUME_MS and STAFF_TAKEOVER_MS in the webhook). Here you can skip the wait.
+const WAIT = { handoff: 30, staff: 15 };
+let steppedBack = null;    // null | "handoff" | "staff"
+
+function noteSteppedBack() {
+  const min = WAIT[steppedBack];
+  const el = addMsg("note", steppedBack === "staff"
+    ? "Your team is on this chat, so the assistant stays quiet. It answers again " + min + " minutes after their last message."
+    : "This chat is waiting for your team, so the assistant stays quiet. If nobody replies, it answers again after " + min + " minutes.");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "secondary skip";
+  b.textContent = "Skip ahead " + min + " minutes";
+  b.addEventListener("click", () => {
+    steppedBack = null;
+    for (const x of document.querySelectorAll(".skip")) x.remove();
+    addMsg("note", min + " minutes later. The assistant answers the customer's next message.");
+    setAs("customer");
+  });
+  el.append(b);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+const writingAs = () => document.querySelector("input[name=as]:checked").value;
+function setAs(who) {
+  document.querySelector("input[name=as][value=" + who + "]").checked = true;
+  $("q").placeholder = who === "staff" ? "Reply to the customer yourself" : "Do you have this in stock?";
+}
+$("as").addEventListener("change", () => setAs(writingAs()));
 
 function setUsage(demo) {
   if (!demo) return;
   const left = Math.max(0, demo.cap - demo.used);
-  $("usage").textContent = left + " of " + demo.cap + " previews left today";
+  $("usage").textContent = left + " of " + demo.cap + " test replies left today";
   if (left === 0) lockPreview();
 }
 
@@ -168,10 +221,22 @@ async function demoReply() {
   return send();
 }
 
-async function ask(text) {
+async function ask(text, as = "customer") {
   text = (text || "").trim();
   if (!text || busy) return;
-  if (text.length > 300) { $("err").textContent = "Keep questions under 300 characters."; return; }
+  if (text.length > 300) { $("err").textContent = "Keep messages under 300 characters."; return; }
+  for (const x of document.querySelectorAll(".skip")) x.remove();
+  if (as === "staff" || steppedBack) {
+    // A person's message, or a customer writing while a person has the chat: the
+    // assistant isn't asked, exactly as on WhatsApp.
+    $("err").textContent = "";
+    $("q").value = "";
+    addMsg(as, text);
+    turns.push({ from: as, text });
+    if (as === "staff") steppedBack = "staff";
+    noteSteppedBack();
+    return;
+  }
   busy = true;
   $("err").textContent = "";
   $("send").disabled = true;
@@ -182,14 +247,15 @@ async function ask(text) {
   thinking.className = "msg note";
   thinking.textContent = "Assistant is typing…";
   $("chat").appendChild(thinking);
+  $("chat").scrollTop = $("chat").scrollHeight;
   try {
     const { status, body } = await demoReply();
     thinking.remove();
     if (status === 429) {
       turns.pop();
       addMsg("note", body.limited === "global"
-        ? "Previews are paused for today. Try again tomorrow."
-        : "You've used today's " + body.cap + " previews. Connect WhatsApp below to go live, or try again tomorrow.");
+        ? "Test chats are paused for today. Try again tomorrow."
+        : "You've used today's " + body.cap + " test replies. Try again tomorrow.");
       lockPreview();
       return;
     }
@@ -203,7 +269,7 @@ async function ask(text) {
       addMsg("assistant", body.reply);
       turns.push({ from: "assistant", text: body.reply });
     }
-    if (body.handoff) addMsg("note", "In a real chat, this would also go to your team to follow up.");
+    if (body.handoff) { steppedBack = "handoff"; noteSteppedBack(); }
     if (!body.reply && !body.handoff) addMsg("note", "The assistant wouldn't reply to this message.");
     setUsage(body.demo);
   } catch (e) {
@@ -216,84 +282,47 @@ async function ask(text) {
   }
 }
 
-$("form").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value); });
+$("form").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value, writingAs()); });
 $("q").addEventListener("input", () => { $("err").textContent = ""; });
 for (const c of $("chips").children) c.addEventListener("click", () => ask(c.textContent));
 
-$("wa-btn").addEventListener("click", async () => {
+// Connecting a real number needs the merchant's own Facebook login on Meta's site, so
+// the link goes to their inbox instead of opening from the admin.
+$("setup-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
   $("wa-err").textContent = "";
-  // Open the tab inside the click so it isn't blocked as a pop-up, then point it
-  // at the freshly minted setup link.
-  const tab = window.open("", "_blank");
+  $("setup-ok").textContent = "";
+  $("setup-send").disabled = true;
   try {
-    const { status, body } = await call("/connect-link", { method: "POST" });
-    if (status !== 200 || !body.url) throw new Error();
-    if (tab) tab.location.href = body.url; else open(body.url, "_blank");
-  } catch {
-    if (tab) tab.close();
-    $("wa-err").textContent = "Couldn't open WhatsApp setup. Try again.";
-  }
-});
-
-// "Test on WhatsApp": the server hands out a one-time code; whoever sends it to the
-// test number is linked to this store. Poll until that happens, so this page says so.
-let testSeen = null;       // the linked_until already shown
-let testTimer = null;
-
-function renderTest(body) {
-  if (!body.test) return;
-  show("test-card", true);
-  const until = body.test.linked_until;
-  if (!until || until === testSeen) return;
-  testSeen = until;
-  clearInterval(testTimer);
-  show("test-steps", false);
-  show("test-btn", true);
-  $("test-btn").textContent = "Get another code";
-  $("test-btn").className = "secondary";
-  $("test-state").textContent = "";
-  const s = document.createElement("span");
-  s.className = "wa-ok";
-  s.textContent = "✓ Test chat connected";
-  $("test-state").append(s, " until " + new Date(until).toLocaleDateString(undefined, { day: "numeric", month: "long" }) + ". Ask your questions on WhatsApp.");
-}
-
-$("test-btn").addEventListener("click", async () => {
-  $("test-err").textContent = "";
-  $("test-btn").disabled = true;
-  try {
-    const { status, body } = await call("/test-link", { method: "POST" });
+    const { status, body } = await call("/setup-email", { method: "POST", body: JSON.stringify({ email: $("setup-email").value }) });
     if (status === 409 && body.install_url) { open(body.install_url, "_top"); return; }
-    if (status !== 200 || !body.code) throw new Error();
-    $("test-code").textContent = body.code;
-    $("test-number").textContent = body.number;
-    $("test-open").href = body.url;
-    show("test-btn", false);
-    show("test-steps", true);
-    $("test-state").textContent = "";
-    const stopAt = new Date(body.expires_at).getTime();
-    clearInterval(testTimer);
-    testTimer = setInterval(async () => {
-      if (Date.now() > stopAt) { clearInterval(testTimer); show("test-expired", true); return; }
-      if (document.visibilityState !== "visible") return;
-      try { const r = await call("/status"); if (r.status === 200) renderTest(r.body); } catch {}
-    }, 5000);
+    if (status === 200) $("setup-ok").textContent = "✓ Sent to " + body.sent_to + ". Check your inbox and spam folder.";
+    else $("wa-err").textContent =
+      body.error === "bad_email" ? "Check the email address and try again."
+      : body.error === "too_many" ? "You've asked for 3 links today. Use the newest one, or try again tomorrow."
+      : "Couldn't send the email. Try again, or write to support@lyradco.com.";
   } catch {
-    $("test-err").textContent = "Couldn't get a test code. Try again.";
+    $("wa-err").textContent = "Couldn't send the email. Try again, or write to support@lyradco.com.";
   } finally {
-    $("test-btn").disabled = false;
+    $("setup-send").disabled = false;
   }
 });
 
 function renderWa(body) {
+  if (body.setup && !body.setup.email_ready) {
+    show("setup-form", false);
+    $("setup-note").textContent = "Write to support@lyradco.com and we'll send you the setup link.";
+  } else if (body.setup && body.setup.sent_to && !$("setup-email").value) {
+    $("setup-email").value = body.setup.sent_to;
+  }
   if (!body.whatsapp) return;
+  show("wa-pill", false);
   $("wa-state").hidden = false;
   $("wa-state").textContent = "";
   const s = document.createElement("span");
   s.className = "wa-ok";
   s.textContent = "✓ Connected: " + body.whatsapp;
   $("wa-state").append(s, " · " + (body.mode === "live" ? "Live" : "Review mode"));
-  $("wa-btn").textContent = "Reconnect WhatsApp ↗";
 }
 
 // Coming back from the WhatsApp setup tab: pick up the new connection.
@@ -301,7 +330,7 @@ document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || $("app").hidden) return;
   try {
     const { status, body } = await call("/status");
-    if (status === 200 && body.installed) { renderWa(body); renderTest(body); }
+    if (status === 200 && body.installed) renderWa(body);
   } catch {}
 });
 
@@ -318,8 +347,8 @@ async function boot() {
     if (status !== 200) throw new Error();
     $("store-banner").textContent = "✓ Store connected: " + (body.store_name || body.shop) +
       ". Read-only access to orders, products and fulfillments.";
+    $("phone-name").textContent = body.store_name || body.shop;
     renderWa(body);
-    renderTest(body);
     setUsage(body.demo);
     show("loading", false);
     show("app", true);

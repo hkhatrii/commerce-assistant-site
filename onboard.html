@@ -170,7 +170,6 @@
       <p id="wa-intro"></p>
       <button class="wa" id="btn-wa" disabled>Connect WhatsApp</button>
       <a href="#" id="link-new" class="link-alt"></a>
-      <p id="wa-test-hint" style="margin:12px 0 0">Only want to test? You don't need a Facebook login. Go back to Commerce Assistant in your Shopify admin and choose <b>Test on WhatsApp</b>.</p>
       <div class="status" id="wa-status"></div>
     </section>
   </main>
@@ -271,8 +270,8 @@ function render() {
     setStatus($("shop-status"), "✓ Connected: " + shop, "ok");
   } else {
     // Shopify wants installs to start on Shopify, so this page never asks for a store address.
-    setStatus($("shop-status"), "Open Commerce Assistant in your Shopify admin and choose “Connect WhatsApp”. " +
-      "It brings you back here with your store connected.");
+    setStatus($("shop-status"), "Open this page from the setup link we emailed you. To get a new link, open Commerce Assistant " +
+      "in your Shopify admin and choose “Email me the setup link”.");
   }
   if (waNumber) {
     $("step-wa").classList.add("done");
@@ -330,7 +329,7 @@ $("link-new").textContent = CONFIG.coexistenceDefault
 $("btn-wa").addEventListener("click", () => launchSignup(mainFlow));
 $("link-new").addEventListener("click", (e) => {
   e.preventDefault();
-  if (!shopConnected) { setStatus($("wa-status"), "Open this page from the app in your Shopify admin first.", "err"); return; }
+  if (!shopConnected) { setStatus($("wa-status"), "Open this page from the setup link we emailed you.", "err"); return; }
   if (finishing) return;
   if (!fbReady) { syncWa(); return; }   // shows the "preparing" or blocked-SDK hint
   launchSignup(altFlow);
