@@ -42,6 +42,10 @@
   .err{color:var(--err)}
   .small{font-size:12.5px;color:var(--muted);margin-top:6px}
   .wa-ok{color:var(--ok);font-weight:600}
+  .steps{margin:0 0 12px;padding-left:20px}
+  .steps li{margin:4px 0}
+  .code{font:600 15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f6f7f9;border:1px solid var(--line);border-radius:6px;padding:1px 7px;user-select:all;white-space:nowrap}
+  a.btn{display:inline-block;font-weight:600;padding:9px 16px;border-radius:8px;background:var(--wa);color:#fff;text-decoration:none}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -78,6 +82,26 @@
       <div class="meta"><span id="err" class="err" role="alert"></span><span id="usage"></span></div>
     </section>
 
+    <section class="card" id="test-card" aria-labelledby="test-h" hidden>
+      <div class="head">
+        <h2 id="test-h">Test on WhatsApp</h2>
+        <span class="pill">No Facebook login</span>
+      </div>
+      <p class="sub">Chat with your assistant on real WhatsApp, using our test number. It answers from your store's products and orders. Your own number isn't involved.</p>
+      <button id="test-btn" type="button">Get a test code</button>
+      <div id="test-steps" hidden>
+        <ol class="steps">
+          <li>Send <span class="code" id="test-code"></span> to <b id="test-number"></b> on WhatsApp, from any account.</li>
+          <li>Wait for the reply that says you're connected.</li>
+          <li>Ask what a customer would ask.</li>
+        </ol>
+        <a id="test-open" class="btn" target="_blank" rel="noopener">Open WhatsApp ↗</a>
+        <div class="small">The code works once, within an hour. <span id="test-expired" hidden>Reload this page to get a new one.</span></div>
+      </div>
+      <div id="test-state" class="small" role="status"></div>
+      <div id="test-err" class="small err" role="alert"></div>
+    </section>
+
     <section class="card" aria-labelledby="wa-h">
       <div class="head">
         <h2 id="wa-h">Go live on WhatsApp</h2>
@@ -86,7 +110,7 @@
       <p class="sub">Connect the number your customers message. You keep using the WhatsApp Business app on your phone. The assistant starts in review mode and sends nothing until you switch it live.</p>
       <div id="wa-state" class="small" hidden></div>
       <button id="wa-btn" class="secondary" type="button">Connect WhatsApp ↗</button>
-      <div class="small">Opens Meta's sign-up in a new tab.</div>
+      <div class="small">Opens Meta's sign-up in a new tab. It needs your own Facebook login.</div>
       <div id="wa-err" class="small err" role="alert"></div>
     </section>
   </div>
@@ -211,6 +235,56 @@ $("wa-btn").addEventListener("click", async () => {
   }
 });
 
+// "Test on WhatsApp": the server hands out a one-time code; whoever sends it to the
+// test number is linked to this store. Poll until that happens, so this page says so.
+let testSeen = null;       // the linked_until already shown
+let testTimer = null;
+
+function renderTest(body) {
+  if (!body.test) return;
+  show("test-card", true);
+  const until = body.test.linked_until;
+  if (!until || until === testSeen) return;
+  testSeen = until;
+  clearInterval(testTimer);
+  show("test-steps", false);
+  show("test-btn", true);
+  $("test-btn").textContent = "Get another code";
+  $("test-btn").className = "secondary";
+  $("test-state").textContent = "";
+  const s = document.createElement("span");
+  s.className = "wa-ok";
+  s.textContent = "✓ Test chat connected";
+  $("test-state").append(s, " until " + new Date(until).toLocaleDateString(undefined, { day: "numeric", month: "long" }) + ". Ask your questions on WhatsApp.");
+}
+
+$("test-btn").addEventListener("click", async () => {
+  $("test-err").textContent = "";
+  $("test-btn").disabled = true;
+  try {
+    const { status, body } = await call("/test-link", { method: "POST" });
+    if (status === 409 && body.install_url) { open(body.install_url, "_top"); return; }
+    if (status !== 200 || !body.code) throw new Error();
+    $("test-code").textContent = body.code;
+    $("test-number").textContent = body.number;
+    $("test-open").href = body.url;
+    show("test-btn", false);
+    show("test-steps", true);
+    $("test-state").textContent = "";
+    const stopAt = new Date(body.expires_at).getTime();
+    clearInterval(testTimer);
+    testTimer = setInterval(async () => {
+      if (Date.now() > stopAt) { clearInterval(testTimer); show("test-expired", true); return; }
+      if (document.visibilityState !== "visible") return;
+      try { const r = await call("/status"); if (r.status === 200) renderTest(r.body); } catch {}
+    }, 5000);
+  } catch {
+    $("test-err").textContent = "Couldn't get a test code. Try again.";
+  } finally {
+    $("test-btn").disabled = false;
+  }
+});
+
 function renderWa(body) {
   if (!body.whatsapp) return;
   $("wa-state").hidden = false;
@@ -227,7 +301,7 @@ document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || $("app").hidden) return;
   try {
     const { status, body } = await call("/status");
-    if (status === 200 && body.installed) renderWa(body);
+    if (status === 200 && body.installed) { renderWa(body); renderTest(body); }
   } catch {}
 });
 
@@ -245,6 +319,7 @@ async function boot() {
     $("store-banner").textContent = "✓ Store connected: " + (body.store_name || body.shop) +
       ". Read-only access to orders, products and fulfillments.";
     renderWa(body);
+    renderTest(body);
     setUsage(body.demo);
     show("loading", false);
     show("app", true);
